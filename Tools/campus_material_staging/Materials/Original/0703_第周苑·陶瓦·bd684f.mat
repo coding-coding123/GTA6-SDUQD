@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: "第周苑·陶瓦·bd684f"
+  m_Shader: {fileID: 4800000, guid: 2335f9c7a14c4358acbf4d1224302398, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: ["_NORMALMAP", "_METALLICSPECGLOSSMAP"]
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 1
+  m_CustomRenderQueue: 2000
+  stringTagMap:
+    RenderType: Opaque
+  disabledShaderPasses: []
+  m_LockedProperties:
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: cccc94737c44ed4ff2000b3d2e84f365, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 2800000, guid: cccc94737c44ed4ff2000b3d2e84f365, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: b16552f0706fb269873da50fdbd1f476, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 2800000, guid: 36969c850dc45e320cefb5f7498197fe, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _WorkflowMode: 1
+    - _Surface: 0
+    - _Blend: 0
+    - _AlphaClip: 0
+    - _Cutoff: 0.5
+    - _Cull: 0
+    - _SrcBlend: 1
+    - _DstBlend: 0
+    - _SrcBlendAlpha: 1
+    - _DstBlendAlpha: 0
+    - _ZWrite: 1
+    - _AlphaToMask: 0
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _Metallic: 0
+    - _Smoothness: 1
+    - _SmoothnessTextureChannel: 0
+    - _BumpScale: 1
+    - _OcclusionStrength: 1
+    - _SpecularHighlights: 1
+    - _EnvironmentReflections: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    m_Colors:
+    - _BaseColor: {r: 0.764705882, g: 0.392156863, b: 0.28627451, a: 1}
+    - _Color: {r: 0.764705882, g: 0.392156863, b: 0.28627451, a: 1}
+    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+  m_BuildTextureStacks: []

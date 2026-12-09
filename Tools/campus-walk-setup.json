@@ -1,0 +1,12 @@
+{
+    "groundObject": "tennis球场",
+    "spawn": {
+        "x": -384.263671875,
+        "y": 4.511405944824219,
+        "z": 489.1570129394531
+    },
+    "colliders": 1,
+    "scene": "Assets/Scenes/SampleScene.unity",
+    "player": "CampusPlayer",
+    "eyeHeight": 1.649999976158142
+}

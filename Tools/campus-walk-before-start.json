@@ -1,0 +1,19 @@
+{
+    "playing": false,
+    "paused": false,
+    "timeScale": 1.0,
+    "frame": 28,
+    "playerActive": true,
+    "controllerEnabled": true,
+    "grounded": false,
+    "cameraEnabled": true,
+    "position": {
+        "x": -384.263671875,
+        "y": 4.511405944824219,
+        "z": 489.1570129394531
+    },
+    "framesPerSecond": 0.08834208548069,
+    "focused": false,
+    "renderersInRange": 0,
+    "managedRenderers": 0
+}

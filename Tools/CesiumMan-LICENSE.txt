@@ -1,0 +1,9 @@
+CesiumMan model, texture and animation © 2017 Cesium. Licensed under CC BY 4.0.
+https://creativecommons.org/licenses/by/4.0/
+Source: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CesiumMan
+Converted to FBX, renamed bones and adapted the animation for Unity Humanoid.
+Cesium logo © 2015 Cesium; trademark terms:
+https://github.com/KhronosGroup/glTF-Sample-Assets/blob/main/LICENSES/LicenseRef-LegalMark-Cesium.txt
+
+West gate character: Michelle by Mixamo, distributed in the three.js examples (https://threejs.org/examples/models/gltf/Michelle.glb). Converted to FBX; the CesiumMan clip drives the walk.
+Additional Humanoid characters from the three.js examples: Soldier (https://threejs.org/examples/models/gltf/Soldier.glb) and Xbot (https://threejs.org/examples/models/gltf/Xbot.glb). Converted to FBX for use with the existing walk clip.

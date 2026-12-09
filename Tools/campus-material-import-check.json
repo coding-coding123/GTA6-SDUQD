@@ -1,0 +1,11 @@
+{
+    "checkedAt": "2026-12-03T15:34:33",
+    "expectedMaterials": 899,
+    "loadedMaterials": 899,
+    "remappedMaterials": 899,
+    "renderers": 18297,
+    "materialSlots": 43399,
+    "preparedMaterialSlots": 43399,
+    "vertexColorMeshes": 160,
+    "problems": []
+}
