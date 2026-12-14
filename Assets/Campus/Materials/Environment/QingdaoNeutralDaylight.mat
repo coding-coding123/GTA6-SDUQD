@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: QingdaoNeutralDaylight
+  m_Shader: {fileID: 4800000, guid: c3a72b5302a5c584296715be476cc622, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords:
+  - _MAPPING_LATITUDE_LONGITUDE_LAYOUT
+  - _SUNDISK_HIGH_QUALITY
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _CloudyTex:
+        m_Texture: {fileID: 2800000, guid: 4bf803b38b63f6d47ae43007cab17e8b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 2800000, guid: 318893c839881504b8eea359eaf42910, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SunnyTex:
+        m_Texture: {fileID: 2800000, guid: 318893c839881504b8eea359eaf42910, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AtmosphereThickness: 0.82
+    - _CloudCoverage: 0.55
+    - _CloudDrift: 0
+    - _CloudOpacity: 0.52
+    - _CloudScale: 7.2
+    - _CloudSpeed: 0.0012
+    - _Cloudiness: 0
+    - _Exposure: 0.92
+    - _ImageType: 0
+    - _Layout: 0
+    - _Mapping: 1
+    - _MirrorOnBack: 0
+    - _Night: 0
+    - _Rotation: 110
+    - _SunDisk: 2
+    - _SunSize: 0.035
+    - _SunSizeConvergence: 5
+    m_Colors:
+    - _CloudColor: {r: 0.88, g: 0.9, b: 0.91, a: 1}
+    - _GroundColor: {r: 0.46, g: 0.52, b: 0.55, a: 1}
+    - _HorizonColor: {r: 0.72, g: 0.79, b: 0.84, a: 1}
+    - _MoonDirection: {r: 0, g: -1, b: 0, a: 0}
+    - _SkyTint: {r: 0.56, g: 0.6, b: 0.66, a: 1}
+    - _SunDirection: {r: 0, g: 1, b: 0, a: 0}
+    - _Tint: {r: 0.5, g: 0.515, b: 0.535, a: 1}
+    - _ZenithColor: {r: 0.42, g: 0.57, b: 0.7, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

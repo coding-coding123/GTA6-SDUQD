@@ -1,7 +1,7 @@
 fileFormatVersion: 2
 guid: f6a55eb4059048d399f5ae6f5f68e27d
 ModelImporter:
-  serializedVersion: 22200
+  serializedVersion: 24600
   internalIDToNameTable: []
   externalObjects:
   - first:
@@ -14,6 +14,7 @@ ModelImporter:
     materialName: 0
     materialSearch: 1
     materialLocation: 1
+    searchTexturesGlobally: 1
   animations:
     legacyGenerateAnimations: 4
     bakeSimulation: 0
@@ -21,8 +22,6 @@ ModelImporter:
     optimizeGameObjects: 0
     removeConstantScaleCurves: 0
     motionNodeName: 
-    rigImportErrors: 
-    rigImportWarnings: 
     animationImportErrors: 
     animationImportWarnings: 
     animationRetargetingWarnings: 
@@ -45,6 +44,8 @@ ModelImporter:
     addColliders: 0
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
+    preBakeConvexCollisionMesh: 0
+    preBakeTriangleCollisionMesh: 0
     importPhysicalCameras: 1
     importVisibility: 1
     importBlendShapes: 1
@@ -63,6 +64,11 @@ ModelImporter:
     maxBonesPerVertex: 4
     minBoneWeight: 0.001
     optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    importUVs: -1
+    importVertexColors: 1
     meshOptimizationFlags: -1
     indexFormat: 0
     secondaryUVAngleDistortion: 8
@@ -82,12 +88,155 @@ ModelImporter:
     legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
     blendShapeNormalImportMode: 1
     normalSmoothingSource: 0
+    calculateBlendshapeNormalsDeltaFromImportedNormals: 1
   referencedClips: []
   importAnimation: 1
   humanDescription:
     serializedVersion: 3
-    human: []
-    skeleton: []
+    human:
+    - boneName: Body
+      humanName: Hips
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: Thigh1
+      humanName: LeftUpperLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: Thigh0
+      humanName: RightUpperLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: Shin1
+      humanName: LeftLowerLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: Shin0
+      humanName: RightLowerLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: Foot1
+      humanName: LeftFoot
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: Foot0
+      humanName: RightFoot
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: Arm1
+      humanName: Spine
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: Forearm1
+      humanName: LeftShoulder
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    skeleton:
+    - name: JacketWalker(Clone)
+      parentName: 
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    - name: JacketWalkerRig
+      parentName: JacketWalker(Clone)
+      position: {x: -0, y: 0, z: 0}
+      rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
+      scale: {x: 100, y: 100, z: 100}
+    - name: Body
+      parentName: JacketWalkerRig
+      position: {x: -0.00035735933, y: 0, z: 0.007816103}
+      rotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071067}
+      scale: {x: 1, y: 1, z: 1}
+    - name: Thigh0
+      parentName: Body
+      position: {x: 0.0015573432, y: 0, z: -0.00038427877}
+      rotation: {x: 0.98903704, y: 0.000932213, z: -0.094371736, w: 0.11357299}
+      scale: {x: 0.9999998, y: 0.9999995, z: 0.9999997}
+    - name: Shin0
+      parentName: Thigh0
+      position: {x: 9.313225e-11, y: 0.0041692136, z: 3.5390257e-10}
+      rotation: {x: 0.31414723, y: 0.07352879, z: -0.02731567, w: 0.94612837}
+      scale: {x: 1.0000001, y: 1.0000001, z: 1.0000001}
+    - name: Foot0
+      parentName: Shin0
+      position: {x: -8.614734e-11, y: 0.0034249227, z: -8.8475643e-11}
+      rotation: {x: -0.706767, y: 0.15206458, z: 0.071803235, w: 0.68716884}
+      scale: {x: 0.9999999, y: 1.0000001, z: 0.9999998}
+    - name: Arm0
+      parentName: Body
+      position: {x: 0.0016554338, y: 0.006084879, z: -0.0014709932}
+      rotation: {x: 0.97128814, y: 0.09455751, z: 0.117635794, w: -0.1839023}
+      scale: {x: 1.0000008, y: 1.0000001, z: 1.0000001}
+    - name: Forearm0
+      parentName: Arm0
+      position: {x: 2.2351741e-10, y: 0.0030153568, z: 4.0978193e-10}
+      rotation: {x: -0.19348228, y: -0.11953908, z: 0.09465487, w: 0.9691829}
+      scale: {x: 0.9999999, y: 0.9999998, z: 0.99999994}
+    - name: Thigh1
+      parentName: Body
+      position: {x: -0.00084262446, y: 0, z: -0.00038427877}
+      rotation: {x: 0.9940533, y: 0.021806851, z: -0.024650443, w: -0.10380244}
+      scale: {x: 1.0000002, y: 1.0000002, z: 1.0000027}
+    - name: Shin1
+      parentName: Thigh1
+      position: {x: -5.122274e-11, y: 0.0038503462, z: -7.4505804e-11}
+      rotation: {x: 0.13092914, y: 0.0025811822, z: 0.00304232, w: 0.99138373}
+      scale: {x: 0.9999999, y: 0.99999976, z: 0.9999999}
+    - name: Foot1
+      parentName: Shin1
+      position: {x: -5.122274e-11, y: 0.0036756045, z: 4.8894434e-11}
+      rotation: {x: -0.6197929, y: -0.10973725, z: 0.12953225, w: 0.7661827}
+      scale: {x: 0.9999999, y: 0.99999994, z: 0.9999999}
+    - name: Arm1
+      parentName: Body
+      position: {x: -0.0015689225, y: 0.006084879, z: -0.000856616}
+      rotation: {x: 0.1938605, y: -0.20658952, z: -0.008041829, w: 0.95899653}
+      scale: {x: 1.0000004, y: 1.0000004, z: 1.0000031}
+    - name: Forearm1
+      parentName: Arm1
+      position: {x: -1.6298145e-11, y: 0.0030187785, z: 1.11758706e-10}
+      rotation: {x: 0.044501286, y: 0.13417123, z: -0.1179703, w: 0.98290426}
+      scale: {x: 1, y: 0.9999999, z: 1}
+    - name: man02
+      parentName: JacketWalker(Clone)
+      position: {x: -0, y: 0, z: 0}
+      rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
+      scale: {x: 100, y: 100, z: 100}
     armTwist: 0.5
     foreArmTwist: 0.5
     upperLegTwist: 0.5
