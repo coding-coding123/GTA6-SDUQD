@@ -54,7 +54,8 @@ internal static class WestGateEvidenceAudit
 
             Count(report, transforms, "West gate central access kiosk", 2, failures);
             Count(report, transforms, "West gate staffed shelter", 2, failures);
-            Count(report, transforms, "West gate vehicle barrier", 6, failures, true);
+            Count(report, transforms, "West gate vehicle barrier", 4, failures, true);
+            Count(report, transforms, "West gate artificial-passage sign", 2, failures);
             Count(report, transforms, "West gate pedestrian fence module", 12, failures, true);
             Count(report, transforms, "West gate flexible delineator", 22, failures, true);
             Count(report, transforms, "West gate equipment cabinet", 2, failures, true);

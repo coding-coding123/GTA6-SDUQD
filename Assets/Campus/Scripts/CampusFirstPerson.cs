@@ -49,6 +49,7 @@ public class CampusFirstPerson : MonoBehaviour
     public Vector3 RespawnPosition => spawn;
     public Quaternion RespawnRotation => spawnRotation;
     public bool IsInVehicle => vehicleMode;
+    internal CampusAudio Sounds { get; private set; }
 
     protected virtual void Awake()
     {
@@ -69,6 +70,8 @@ public class CampusFirstPerson : MonoBehaviour
         firstPersonCameraRotation = viewCamera.transform.localRotation;
         playerAvatar = GetComponent<CampusPlayerAvatar>();
         combatant = GetComponent<CampusCombatant>();
+        Sounds = GetComponent<CampusAudio>();
+        if (Sounds == null) Sounds = gameObject.AddComponent<CampusAudio>();
         playableArea = FindAnyObjectByType<CampusPlayableArea>();
         SetThirdPerson(allowThirdPerson && startInThirdPerson, true);
     }
@@ -179,6 +182,7 @@ public class CampusFirstPerson : MonoBehaviour
         float targetSpeed = (running ? runSpeed : walkSpeed) * movementScale;
         PlanarSpeed = horizontal.magnitude * targetSpeed;
         Vector3 motion = horizontal * targetSpeed + Vector3.up * verticalSpeed + externalVelocity;
+        Vector3 previousPosition = transform.position;
         CollisionFlags flags = body.Move(motion * deltaTime);
         bool hitGround = (flags & CollisionFlags.Below) != 0;
         if (!launchedThisFrame && wasGrounded && !hitGround && verticalSpeed <= 0f)
@@ -189,17 +193,20 @@ public class CampusFirstPerson : MonoBehaviour
             flags |= body.Move(Vector3.down * 0.10f);
             hitGround = (flags & CollisionFlags.Below) != 0;
         }
-        if (hitGround && verticalSpeed < 0f) verticalSpeed = -2f;
-        externalVelocity = Vector3.MoveTowards(externalVelocity, Vector3.zero,
-            7.5f * deltaTime);
         // CharacterController.isGrounded may remain true for the launch frame;
         // use upward velocity as the authoritative airborne signal immediately.
         bool animationGrounded = hitGround && !launchedThisFrame && verticalSpeed <= 0f;
+        Sounds?.Move(transform.position - previousPosition, PlanarSpeed, animationGrounded,
+            verticalSpeed, deltaTime);
+        if (hitGround && verticalSpeed < 0f) verticalSpeed = -2f;
+        externalVelocity = Vector3.MoveTowards(externalVelocity, Vector3.zero,
+            7.5f * deltaTime);
         if (playerAvatar != null) playerAvatar.SetMotion(PlanarSpeed, animationGrounded, verticalSpeed);
     }
 
     public void Respawn()
     {
+        Sounds?.ResetStride();
         if (body == null) body = GetComponent<CharacterController>();
         vehicleMode = false;
         body.enabled = false;
@@ -225,6 +232,7 @@ public class CampusFirstPerson : MonoBehaviour
     public void BeginVehicleMode()
     {
         if (vehicleMode) return;
+        Sounds?.ResetStride();
         if (body == null) body = GetComponent<CharacterController>();
         vehicleMode = true;
         PlanarSpeed = 0f;
@@ -267,6 +275,7 @@ public class CampusFirstPerson : MonoBehaviour
 
     private void RecoverToSafePosition()
     {
+        Sounds?.ResetStride();
         body.enabled = false;
         transform.SetPositionAndRotation(lastSafePosition + Vector3.up * 0.08f, lastSafeRotation);
         body.enabled = true;
@@ -320,9 +329,10 @@ public class CampusFirstPerson : MonoBehaviour
 
     protected void OnGUI()
     {
-        GUI.Box(new Rect(12, 12, 560, 54),
-            "WASD / Arrows: Walk    Mouse: Look    Shift: Run    Space: Jump    V: View\n" +
-            "Left Mouse / F: Attack    E: Enter/Exit Vehicle    1 / 2 / 3 or C: Character    R: Return    Esc: Mouse");
+        using var hud = CampusHudLayout.Begin();
+        GUI.Box(hud.Controls,
+            "WASD / Arrows: Walk    Mouse: Look    Shift: Run    Space: Jump    V: View    R: Return\n" +
+            "Left Mouse / F: Attack    E: Enter/Exit Vehicle    1 / 2 / 3 or C: Character    Esc: Mouse");
     }
 
     private static void ReadInput(out Vector2 movement, out Vector2 mouse, out bool running,

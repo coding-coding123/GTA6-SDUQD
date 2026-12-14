@@ -167,7 +167,7 @@ internal static class CampusLandmarkDetailAudit
             + $"libraryNightLights={authoredLights}");
         if (accessKiosks != 2) failures.Add($"Expected 2 central access kiosks, found {accessKiosks}.");
         if (staffedShelters != 2) failures.Add($"Expected 2 outer staffed shelters, found {staffedShelters}.");
-        if (vehicleBarriers != 6) failures.Add($"Expected 6 lane barriers, found {vehicleBarriers}.");
+        if (vehicleBarriers != 4) failures.Add($"Expected 4 lane barriers, found {vehicleBarriers}.");
         if (portableFences != 12) failures.Add($"Expected 12 portable fence modules, found {portableFences}.");
         if (delineators != 22) failures.Add($"Expected 22 flexible delineators, found {delineators}.");
         if (benches != 10) failures.Add($"Expected 10 site benches, found {benches}.");
@@ -201,11 +201,44 @@ internal static class CampusLandmarkDetailAudit
         // The middle lane on each side is raised for player/vehicle traversal.
         CheckOpenLane(root.transform, new Vector3(194.3f, 0.25f, -88.0f), failures, "north middle");
         CheckOpenLane(root.transform, new Vector3(194.3f, 0.25f, -46.8f), failures, "south middle");
+        CheckPassage(colliders, -85.71f, failures);
+        CheckPassage(colliders, -49.185f, failures);
 
         Write(failures, notes);
         if (failures.Count == 0) Debug.Log("SDU Qingdao landmark detail and collision audit PASS");
         else Debug.LogError("SDU Qingdao landmark detail and collision audit FAIL: "
             + string.Join(" | ", failures));
+    }
+
+    private static void CheckPassage(Collider[] colliders, float centerZ, List<string> failures)
+    {
+        // Check the clear walking width and the lateral opening across the zebra stripes.
+        var path = new Bounds(new Vector3(205f, -0.8f, centerZ), new Vector3(23f, 1.8f, 2.5f));
+        var crossing = new Bounds(new Vector3(206.41f, -0.8f, centerZ), new Vector3(4.3f, 1.8f, 4f));
+        foreach (Collider collider in colliders)
+            if (!collider.isTrigger && (path.Intersects(collider.bounds) || crossing.Intersects(collider.bounds)))
+                failures.Add($"Pedestrian approach at z={centerZ} blocked by {collider.name}.");
+
+        foreach (int side in new[] { -1, 1 })
+        {
+            bool followsSouthCurb = centerZ > -67f && side == 1;
+            int count = colliders.Count(c => c.name.StartsWith("West gate pedestrian fence module")
+                && c.enabled && c.gameObject.activeInHierarchy
+                && (followsSouthCurb
+                    ? AlignedToSouthCurb(c.transform)
+                    : Mathf.Abs(c.bounds.center.z - (centerZ + side * 1.55f)) < 0.2f)
+                && c.TryGetComponent(out MeshRenderer renderer)
+                && Vector3.Distance(renderer.bounds.center, c.bounds.center) < 0.1f);
+            if (count != 3) failures.Add($"Expected three aligned fences on side {side} of z={centerZ}, found {count}.");
+        }
+    }
+
+    private static bool AlignedToSouthCurb(Transform fence)
+    {
+        Vector3 start = fence.TransformPoint(-1.5f, 0f, 0f);
+        Vector3 end = fence.TransformPoint(1.5f, 0f, 0f);
+        return Mathf.Abs(start.z - WestGateRealismSetup.SouthCurbFenceZ(start.x)) < 0.01f
+            && Mathf.Abs(end.z - WestGateRealismSetup.SouthCurbFenceZ(end.x)) < 0.01f;
     }
 
     private static void CheckOpenLane(Transform detailRoot, Vector3 center,

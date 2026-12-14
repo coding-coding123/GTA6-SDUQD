@@ -164,16 +164,12 @@ internal static class WestGateRuntimeAudit
         Check(CorridorObstacleCount(authored, -88.0f) == 0,
             "north-middle raised-barrier lane is clear",
             "north-middle authored blockers=" + CorridorObstacleCount(authored, -88.0f));
-        Check(CorridorObstacleCount(authored, -55.8f) > 0
-                && CorridorObstacleCount(authored, -37.8f) > 0,
-            "closed south barriers retain collision",
-            "closed south blockers=" + CorridorObstacleCount(authored, -55.8f)
-                + "/" + CorridorObstacleCount(authored, -37.8f));
-        Check(CorridorObstacleCount(authored, -97.0f) > 0
-                && CorridorObstacleCount(authored, -79.1f) > 0,
-            "closed north barriers retain collision",
-            "closed north blockers=" + CorridorObstacleCount(authored, -97.0f)
-                + "/" + CorridorObstacleCount(authored, -79.1f));
+        foreach (float z in new[] { -55.8f, -79.1f })
+            Check(CorridorObstacleCount(authored, z) > 0,
+                $"closed vehicle barrier at z={z} retains collision", $"missing barrier collision at z={z}");
+        foreach (float z in new[] { -37.8f, -97f, -49.185f, -85.71f })
+            Check(CorridorObstacleCount(authored, z) == 0,
+                $"pedestrian crossing at z={z} is clear", $"unexpected gate collision at z={z}");
 
         CheckNamedSolids(detail.transform, "West gate central access kiosk", 2);
         CheckNamedSolids(detail.transform, "West gate staffed shelter", 2);

@@ -52,3 +52,6 @@ desktop.ini
 [Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*
 
 # Keep source assets, Unity packages, settings, tools, and all .meta files tracked.
+
+# Local reference/download assets
+/素材/

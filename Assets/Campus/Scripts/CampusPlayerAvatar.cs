@@ -411,8 +411,8 @@ public sealed class CampusPlayerAvatar : MonoBehaviour
     private void OnGUI()
     {
         if (currentRoleIndex < 0) return;
-        float width = 310f;
-        GUI.Box(new Rect(Screen.width - width - 12f, 12f, width, 54f),
+        using var hud = CampusHudLayout.Begin();
+        GUI.Box(hud.Player,
             $"Player: {CurrentRoleName}  ({CurrentRoleHeight:0.00} m)\n1 / 2 / 3: Select character    C: Next character");
     }
 

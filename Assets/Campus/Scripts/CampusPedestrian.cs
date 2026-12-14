@@ -76,6 +76,7 @@ public sealed class CampusPedestrian : MonoBehaviour
     public bool IsInitialized => initialized;
     public bool VisualIsVisible => visualRoot != null && visualRoot.gameObject.activeSelf;
     public string CharacterResource => characterModel;
+    internal bool UsesFemaleRig => characterModel.Contains("01f_") || characterModel.Contains("02f_");
     public Vector3[] RoutePoints => route ?? routePoints;
     public CharacterController Controller => controller;
     public Transform CombatTarget => combatTarget;
@@ -405,7 +406,7 @@ public sealed class CampusPedestrian : MonoBehaviour
         grounding = visualRoot.gameObject.AddComponent<CampusVerticalFootGrounding>();
         grounding.Initialize(transform, model);
 
-        bool female = characterModel.Contains("01f_") || characterModel.Contains("02f_");
+        bool female = UsesFemaleRig;
         string gender = female ? "Female" : "Male";
         string prefix = female ? "HumanF@" : "HumanM@";
         string motion = running ? "Run" : "Walk";

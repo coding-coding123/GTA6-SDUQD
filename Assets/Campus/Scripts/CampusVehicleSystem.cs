@@ -289,6 +289,8 @@ public sealed class CampusVehicleController : MonoBehaviour
     public float MaximumAppliedSteerAngle => wheels.Count == 0 ? 0f
         : wheels.Max(value => Mathf.Abs(value.collider.steerAngle));
     public float SpeedKmh => body != null ? body.linearVelocity.magnitude * 3.6f : 0f;
+    internal float AudioThrottle { get; private set; }
+    internal bool AudioBraking { get; private set; }
     public float MaximumSpeedKmh => settings != null ? settings.maxSpeedKmh : 0f;
     public float SurfaceRootOffset => surfaceRootOffset;
     public Vector3 VisibilityVelocity => visibilityVelocityOverridden
@@ -413,6 +415,8 @@ public sealed class CampusVehicleController : MonoBehaviour
         bool opposing = Mathf.Abs(forwardKmh) > 1.5f && Mathf.Abs(throttle) > 0.01f
             && Mathf.Sign(throttle) != Mathf.Sign(forwardKmh);
         bool serviceBrake = brake || opposing;
+        AudioThrottle = serviceBrake ? 0f : Mathf.Abs(throttle);
+        AudioBraking = serviceBrake;
         float speedRatio = Mathf.Clamp01(absoluteKmh / Mathf.Max(1f, settings.maxSpeedKmh));
         float steeringAtSpeed = Mathf.Lerp(1f, 0.34f,
             Mathf.Clamp01(absoluteKmh / 110f));
@@ -448,6 +452,12 @@ public sealed class CampusVehicleController : MonoBehaviour
 
     private void OnCollisionEnter(Collision collision)
     {
+        if (HasDriver && collision.contactCount > 0)
+        {
+            var contact = collision.GetContact(0);
+            float impact = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, contact.normal));
+            driver.Sounds?.Crash(impact, contact.point);
+        }
         if (body == null || body.linearVelocity.magnitude < 3.2f) return;
         CampusPedestrian pedestrian = collision.collider.GetComponentInParent<CampusPedestrian>();
         if (pedestrian == null || pedestrian.IsDefeated) return;
@@ -470,8 +480,10 @@ public sealed class CampusVehicleController : MonoBehaviour
             if (hit == null) continue;
             CampusPedestrian pedestrian = hit.GetComponentInParent<CampusPedestrian>();
             if (pedestrian == null || pedestrian.IsDefeated) continue;
-            pedestrian.GetComponent<CampusCombatant>()?.ReceiveVehicleImpact(
-                body.linearVelocity, hit.ClosestPoint(center));
+            Vector3 contact = hit.ClosestPoint(center);
+            pedestrian.GetComponent<CampusCombatant>()?.ReceiveVehicleImpact(body.linearVelocity, contact);
+            if (HasDriver && pedestrian.IsDefeated)
+                driver.Sounds?.Crash(body.linearVelocity.magnitude, contact);
         }
     }
 
@@ -828,6 +840,7 @@ public sealed class CampusVehicleInteraction : MonoBehaviour
     private readonly RaycastHit[] cameraHits = new RaycastHit[24];
 
     public bool IsDriving => current != null;
+    internal CampusAudio Sounds => player != null ? player.Sounds : null;
     public CampusVehicleController CurrentVehicle => current;
 
     private void Awake()
@@ -913,6 +926,7 @@ public sealed class CampusVehicleInteraction : MonoBehaviour
         orbitYaw = 0f;
         orbitPitch = 13f;
         player.BeginVehicleMode();
+        Sounds?.ChangeVehicle(current);
         nextToggleTime = Time.time + 0.45f;
         return true;
     }
@@ -924,6 +938,7 @@ public sealed class CampusVehicleInteraction : MonoBehaviour
         vehicle.TryGetSafeExit(out Vector3 exit);
         current = null;
         vehicle.Exit(this);
+        Sounds?.ChangeVehicle(null);
         player.EndVehicleMode(exit, Quaternion.Euler(0f,
             vehicle.transform.eulerAngles.y, 0f));
         nextToggleTime = Time.time + 0.45f;
@@ -932,15 +947,17 @@ public sealed class CampusVehicleInteraction : MonoBehaviour
 
     private void OnGUI()
     {
+        if (current == null && nearest == null) return;
+        using var hud = CampusHudLayout.Begin();
         if (current != null)
         {
-            GUI.Box(new Rect(Screen.width * 0.5f - 205f, Screen.height - 88f, 410f, 66f),
+            GUI.Box(hud.VehiclePrompt(410f, 66f),
                 current.DisplayName + "    " + current.SpeedKmh.ToString("0", CultureInfo.InvariantCulture)
                 + " km/h\nW/S: throttle/reverse  A/D: steer  Space: brake  E: exit  R: upright");
         }
-        else if (nearest != null)
+        else
         {
-            GUI.Box(new Rect(Screen.width * 0.5f - 165f, Screen.height - 62f, 330f, 38f),
+            GUI.Box(hud.VehiclePrompt(330f, 38f),
                 "Press E to drive " + nearest.DisplayName);
         }
     }

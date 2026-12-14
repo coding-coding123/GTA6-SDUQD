@@ -73,22 +73,20 @@ internal static class WestGateRealismSetup
     private static void AddApproachMarkings(Transform root, Material white)
     {
         const float y = -1.405f;
-        // The supplied vertical drone frame shows three vehicle lanes on each
-        // side of the long planted median.  Only the two dividers on each side
-        // are authored here; the kerb and asphalt already belong to the FBX.
-        foreach (float z in new[] { -92.3f, -83.7f, -51.2f, -42.3f })
+        // Each remaining divider separates the pedestrian approach from traffic.
+        foreach (float z in new[] { -83.7f, -51.2f })
         {
             for (int dash = 0; dash < 6; dash++)
                 Box(root, "Approach lane dash", new Vector3(204.0f + dash * 6.2f, y, z),
                     new Vector3(3.35f, 0.026f, 0.16f), white, false);
         }
 
-        foreach (float z in new[] { -97.0f, -88.0f, -79.1f })
+        foreach (float z in new[] { -88.0f, -79.1f })
             AddArrow(root, "North gate lane arrow", new Vector3(223f, y + 0.004f, z), -1f, white);
-        foreach (float z in new[] { -55.8f, -46.8f, -37.8f })
+        foreach (float z in new[] { -55.8f, -46.8f })
             AddArrow(root, "South gate lane arrow", new Vector3(223f, y + 0.004f, z), 1f, white);
 
-        foreach (float z in new[] { -97.0f, -88.0f, -79.1f, -55.8f, -46.8f, -37.8f })
+        foreach (float z in new[] { -88.0f, -79.1f, -55.8f, -46.8f })
             Box(root, "Barrier stop line", new Vector3(195.0f, y + 0.01f, z),
                 new Vector3(0.22f, 0.027f, 7.0f), white, false);
     }
@@ -120,20 +118,20 @@ internal static class WestGateRealismSetup
         AddStaffedShelter(root, new Vector3(185.3f, 0f, -30.7f), -1f,
             stone, glass, darkMetal, white, guardBlue, true);
 
-        float[] northLanes = { -97.0f, -88.0f, -79.1f };
-        float[] southLanes = { -55.8f, -46.8f, -37.8f };
-        int index = 1;
-        for (int i = 0; i < northLanes.Length; i++)
-            AddBarrier(root, "West gate vehicle barrier " + index++,
-                new Vector3(194.3f, -0.35f, northLanes[i] - 3.55f), 1f,
-                white, red, metal, i == 1);
-        for (int i = 0; i < southLanes.Length; i++)
-            AddBarrier(root, "West gate vehicle barrier " + index++,
-                new Vector3(194.3f, -0.35f, southLanes[i] + 3.55f), -1f,
-                white, red, metal, i == 1);
+        // Keep vehicle IDs stable when rebuilding. The old outer gates (1 and 6)
+        // occupied the lawns and are no longer part of the pedestrian approach.
+        AddBarrier(root, "West gate vehicle barrier 2", new Vector3(194.3f, -0.35f, -91.55f),
+            1f, white, red, metal, true);
+        AddBarrier(root, "West gate vehicle barrier 3", new Vector3(194.3f, -0.35f, -82.65f),
+            1f, white, red, metal, false);
+        AddBarrier(root, "West gate vehicle barrier 4", new Vector3(194.3f, -0.35f, -52.25f),
+            -1f, white, red, metal, false);
+        AddBarrier(root, "West gate vehicle barrier 5", new Vector3(194.3f, -0.35f, -43.25f),
+            -1f, white, red, metal, true);
 
-        AddPassageSign(root, new Vector3(201.5f, -1.43f, -99.7f), signPhoto, white, 1f);
-        AddPassageSign(root, new Vector3(201.5f, -1.43f, -35.2f), signPhoto, white, -1f);
+        // Both photographic arrows point down and right when approaching the gate.
+        AddPassageSign(root, new Vector3(199.8f, -1.755f, -87.27f), signPhoto, white, 1f);
+        AddPassageSign(root, new Vector3(199.8f, -1.755f, -50.72f), signPhoto, white, -1f);
     }
 
     private static void AddCentralAccessKiosk(Transform root, Vector3 position, Material stone,
@@ -196,20 +194,31 @@ internal static class WestGateRealismSetup
         parent.transform.position = ground;
         Cylinder(parent.transform, "Sign post", new Vector3(0, 1.45f, 0),
             0.055f, 2.90f, white, true, true);
-        Box(parent.transform, "Photographic sign face", new Vector3(0, 3.25f, side * 0.015f),
+        Box(parent.transform, "Photographic sign face", new Vector3(0.08f, 3.25f, side * 0.015f),
             new Vector3(0.05f, 1.90f, 0.95f), sign, false, Quaternion.identity, true);
     }
+
+    // At the south passage the asphalt edge runs from (198.7094, -46.4672)
+    // to (222.7094, -47.4672). Keep a constant setback along this taper.
+    internal static float SouthCurbFenceZ(float x) => -46.4672f - (x - 198.7094f) / 24f - 0.665f;
 
     private static void AddWestGateFurniture(Transform root, Material stone, Material metal,
         Material white, Material red)
     {
-        // Twelve portable fence modules follow the photographed lane separators.
-        // Each complete fence is one mesh/renderer instead of dozens of cube
-        // primitives, retaining the silhouette without the previous CPU cost.
+        // Leave the whole zebra crossing (x = 204.26..208.56) open. The
+        // asphalt slopes in opposite directions beyond x = 210 on the two sides.
         int module = 1;
-        foreach (float z in new[] { -101.0f, -92.3f, -42.3f, -33.5f })
-            foreach (float x in new[] { 202.0f, 208.0f, 214.0f })
-                AddFenceModule(root, new Vector3(x, -1.39f, z), white, module++);
+        float[] stations = { 202f, 210.7f, 214.55f };
+        foreach (float z in new[] { -87.27f, -84.15f, -50.72f })
+            foreach (float x in stations)
+                AddFenceModule(root, new Vector3(x, FenceBaseY(x, z), z), white, module++);
+
+        float yaw = Mathf.Atan(1f / 24f) * Mathf.Rad2Deg;
+        foreach (float x in stations)
+        {
+            float z = SouthCurbFenceZ(x);
+            AddFenceModule(root, new Vector3(x, FenceBaseY(x, z), z), white, module++, yaw);
+        }
 
         int delineator = 1;
         foreach (float z in new[] { -74.8f, -60.1f })
@@ -410,12 +419,16 @@ internal static class WestGateRealismSetup
         collider.size = new Vector3(0.10f, 0.92f, 0.80f);
     }
 
+    private static float FenceBaseY(float x, float z) =>
+        -1.76f + Mathf.Max(0f, x - 210f) * (z < -67f ? -0.005f : 0.0057f);
+
     private static void AddFenceModule(Transform root, Vector3 groundPosition,
-        Material material, int index)
+        Material material, int index, float yaw = 0f)
     {
         var module = new GameObject("West gate pedestrian fence module " + index);
         module.transform.SetParent(root, false);
         module.transform.position = groundPosition;
+        module.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
         var vertices = new List<Vector3>(240);
         var triangles = new List<int>(360);
         AddBoxMesh(vertices, triangles, new Vector3(0, 0.54f, 0),
@@ -462,9 +475,9 @@ internal static class WestGateRealismSetup
         vertices.Add(center + new Vector3(-h.x, h.y, h.z));
         int[] local =
         {
-            0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7,
-            0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5,
-            2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7
+            0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6,
+            0, 5, 1, 0, 4, 5, 1, 6, 2, 1, 5, 6,
+            2, 7, 3, 2, 6, 7, 3, 4, 0, 3, 7, 4
         };
         foreach (int triangle in local) triangles.Add(start + triangle);
     }

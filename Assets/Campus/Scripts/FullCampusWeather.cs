@@ -18,6 +18,7 @@ public sealed class FullCampusWeather : MonoBehaviour
 
     private Light sunlight;
     private float sunnyIntensity, cloud, rainfall, elapsed;
+    internal float Rainfall => rainfall;
     private Weather previous;
     private ParticleSystem rain, spray;
     private readonly Impact[] impacts = new Impact[64];
@@ -413,7 +414,8 @@ public sealed class FullCampusWeather : MonoBehaviour
     {
         int hour = Mathf.FloorToInt(timeOfDay);
         int minute = Mathf.FloorToInt((timeOfDay - hour) * 60f);
-        GUI.Box(new Rect(12, 72, 420, 42),
+        using var hud = CampusHudLayout.Begin();
+        GUI.Box(hud.Weather,
             $"Campus time {hour:00}:{minute:00}    Weather: {weather}\n"
             + "1 Sunny    2 Cloudy    3 Rain    4 Clearing");
     }

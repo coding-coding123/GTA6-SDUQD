@@ -29,6 +29,8 @@ public sealed class CampusCombatant : MonoBehaviour
     private Camera healthBarCamera;
 
     public bool IsPlayer => playerControlled;
+    private bool HighVoice => playerControlled ? playerAvatar != null && playerAvatar.CurrentRoleIndex == 1
+        : pedestrian != null && pedestrian.UsesFemaleRig;
     public bool IsDefeated => defeated;
     public bool IsHostile => hostileTarget != null && !defeated;
     public float Health => health;
@@ -106,6 +108,13 @@ public sealed class CampusCombatant : MonoBehaviour
     {
         if (defeated || amount <= 0f || attacker == this) return;
         health = Mathf.Max(0f, health - amount);
+        if (attacker != null)
+        {
+            var player = playerControlled ? playerController : attacker.playerController;
+            if (player != null)
+                player.Sounds?.Hit(attacker.transform.position + Vector3.up * 1.5f,
+                    transform.position + Vector3.up * 1.3f, attacker.HighVoice, HighVoice);
+        }
         bool preservePlayerCounter = playerControlled && pendingHit
             && Time.time < attackingUntil;
         if (!preservePlayerCounter) pendingHit = false;
@@ -293,10 +302,10 @@ public sealed class CampusCombatant : MonoBehaviour
     {
         if (playerControlled)
         {
-            var rect = new Rect(14f, Screen.height - 62f, 330f, 24f);
-            DrawHealthBar(rect, health / maximumHealth, new Color(0.14f, 0.82f, 0.24f),
+            using var hud = CampusHudLayout.Begin();
+            DrawHealthBar(hud.HealthBar, health / maximumHealth, new Color(0.14f, 0.82f, 0.24f),
                 $"PLAYER  {Mathf.CeilToInt(health)} / {Mathf.CeilToInt(maximumHealth)}");
-            GUI.Label(new Rect(16f, Screen.height - 36f, 310f, 22f),
+            GUI.Label(hud.AttackHint,
                 "Attack: Left Mouse / F    Player damage: 45");
             return;
         }
