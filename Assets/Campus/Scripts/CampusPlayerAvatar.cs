@@ -34,16 +34,17 @@ public sealed class CampusPlayerAvatar : MonoBehaviour
         // its retargeted feet can move several metres away from the body.  A
         // whole-character grounding correction then turns that bad bone pose
         // into the very visible up/down bounce reported by the player.  The
-        // Vanguard rig is a validated Humanoid and keeps the three selectable
+        // Vanguard rig is a validated Humanoid and keeps the selectable
         // roles while using the same locomotion controller as the other two.
         new("Campus Vanguard", "GateVanguard", null, 1.78f),
         new("Cyborg", "Player/HeroFeminine", "Player/HeroCyborg", 1.75f),
-        new("Street Skater", "Player/HeroLarge", "Player/HeroSkater", 1.80f)
+        new("Street Skater", "Player/HeroLarge", "Player/HeroSkater", 1.80f),
+        new("Naiwa", "Player/HeroLarge", null, 1.60f)
     };
 
     private const string SelectedRolePreference = "SDUQD.SelectedPlayerRole";
 
-    [SerializeField, Range(0, 2)] private int startRoleIndex;
+    [SerializeField, Range(0, 3)] private int startRoleIndex;
     [SerializeField] private bool rememberRoleSelection = true;
     [SerializeField] private float walkReferenceSpeed = 1.85f;
     [SerializeField] private float runReferenceSpeed = 5.2f;
@@ -161,6 +162,15 @@ public sealed class CampusPlayerAvatar : MonoBehaviour
 
         verticalGrounding = visualRoot.gameObject.AddComponent<CampusVerticalFootGrounding>();
         verticalGrounding.Initialize(transform, model);
+        if (currentRoleIndex == 3)
+        {
+            foreach (var r in renderers) r.forceRenderingOff = true;
+            var frog = new GameObject("Naiwa").AddComponent<CampusMilkFrog>();
+            frog.transform.SetParent(visualRoot, false);
+            frog.transform.localScale = Vector3.one / visualRoot.localScale.y;
+            frog.Build(animator, verticalGrounding);
+            renderers = frog.GetComponentsInChildren<Renderer>();
+        }
         ConfigureAnimation();
         SetRenderersEnabled(visible);
         Debug.Log($"Selected player: {role.label}, target height {role.heightMetres:0.00} m", this);
@@ -334,6 +344,7 @@ public sealed class CampusPlayerAvatar : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Alpha1)) selection = 0;
         else if (Input.GetKeyDown(KeyCode.Alpha2)) selection = 1;
         else if (Input.GetKeyDown(KeyCode.Alpha3)) selection = 2;
+        else if (Input.GetKeyDown(KeyCode.Alpha4)) selection = 3;
         cycle = Input.GetKeyDown(KeyCode.C);
 #elif ENABLE_INPUT_SYSTEM
         var keyboard = Keyboard.current;
@@ -342,8 +353,14 @@ public sealed class CampusPlayerAvatar : MonoBehaviour
             if (keyboard.digit1Key.wasPressedThisFrame) selection = 0;
             else if (keyboard.digit2Key.wasPressedThisFrame) selection = 1;
             else if (keyboard.digit3Key.wasPressedThisFrame) selection = 2;
+            else if (keyboard.digit4Key.wasPressedThisFrame) selection = 3;
             cycle = keyboard.cKey.wasPressedThisFrame;
         }
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+        if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) selection = -1;
+#elif ENABLE_INPUT_SYSTEM
+        if (keyboard != null && keyboard.shiftKey.isPressed) selection = -1;
 #endif
         if (selection >= 0) SelectRole(selection, false);
         else if (cycle) CycleRole();
@@ -413,7 +430,7 @@ public sealed class CampusPlayerAvatar : MonoBehaviour
         if (currentRoleIndex < 0) return;
         using var hud = CampusHudLayout.Begin();
         GUI.Box(hud.Player,
-            $"Player: {CurrentRoleName}  ({CurrentRoleHeight:0.00} m)\n1 / 2 / 3: Select character    C: Next character");
+            $"Player: {CurrentRoleName}  ({CurrentRoleHeight:0.00} m)\n1 / 2 / 3 / 4: Select character    C: Next character");
     }
 
     private void OnDestroy()

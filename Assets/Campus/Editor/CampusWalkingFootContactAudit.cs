@@ -47,7 +47,7 @@ internal static class CampusWalkingFootContactAudit
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode || File.Exists(Marker)) return;
         File.WriteAllText(Marker, "walking foot contact audit");
-        CampusGameplayAreaSetup.Apply();
+        UnityEditor.SceneManagement.EditorSceneManager.OpenScene(CampusGameplayAreaSetup.ScenePath);
         EditorApplication.delayCall += EditorApplication.EnterPlaymode;
     }
 
@@ -118,7 +118,7 @@ internal static class CampusWalkingFootContactAudit
             EndCase();
             gaitIndex++;
             if (gaitIndex > 1) { gaitIndex = 0; roleIndex++; }
-            if (roleIndex >= 3) Finish(); else BeginCase();
+            if (roleIndex >= 4) Finish(); else BeginCase();
         }
         catch (Exception exception)
         {
@@ -197,6 +197,18 @@ internal static class CampusWalkingFootContactAudit
             return;
         }
 
+        if (roleIndex == 3)
+        {
+            var frog = avatar.GetComponentInChildren<CampusMilkFrog>();
+            if (!frog) { Failures.Add("Missing Naiwa"); return; }
+            visibleSoleY = float.PositiveInfinity;
+            foreach (var part in frog.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (!part.sharedMaterial || !part.GetComponent<MeshFilter>().sharedMesh)
+                    Failures.Add("Missing frog geometry or material");
+                if (part.name == "Webbed foot") visibleSoleY = Mathf.Min(visibleSoleY, part.bounds.min.y);
+            }
+        }
         float gap = visibleSoleY - ground.point.y;
         minimumGap = Mathf.Min(minimumGap, gap);
         maximumGap = Mathf.Max(maximumGap, gap);
@@ -214,7 +226,7 @@ internal static class CampusWalkingFootContactAudit
         // natural airborne frames as hovering. Whole-body stability is
         // independently enforced by CampusVerticalStabilityAudit.
         float maximumNaturalGap = running ? 0.18f : 0.075f;
-        bool good = samples >= 12 && minimumGap >= -0.060f
+        bool good = samples >= 12 && minimumGap >= (roleIndex == 3 ? -0.005f : -0.060f)
             && maximumGap <= maximumNaturalGap;
         Report.AppendLine((good ? "PASS " : "FAIL ") + label
             + " samples=" + samples + " visibleSoleGap=" + F(minimumGap)

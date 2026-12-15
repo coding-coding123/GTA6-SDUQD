@@ -332,7 +332,7 @@ public class CampusFirstPerson : MonoBehaviour
         using var hud = CampusHudLayout.Begin();
         GUI.Box(hud.Controls,
             "WASD / Arrows: Walk    Mouse: Look    Shift: Run    Space: Jump    V: View    R: Return\n" +
-            "Left Mouse / F: Attack    E: Enter/Exit Vehicle    1 / 2 / 3 or C: Character    Esc: Mouse");
+            "Left Mouse / F: Attack    E: Enter/Exit Vehicle    1-4 or C: Character    Esc: Mouse");
     }
 
     private static void ReadInput(out Vector2 movement, out Vector2 mouse, out bool running,

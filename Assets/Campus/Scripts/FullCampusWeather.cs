@@ -139,10 +139,11 @@ public sealed class FullCampusWeather : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (Input.GetKeyDown(KeyCode.Alpha1)) Select(Weather.Sunny);
-        else if (Input.GetKeyDown(KeyCode.Alpha2)) Select(Weather.Cloudy);
-        else if (Input.GetKeyDown(KeyCode.Alpha3)) Select(Weather.Rain);
-        else if (Input.GetKeyDown(KeyCode.Alpha4)) Select(Weather.Clearing);
+        bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+        if (shift && Input.GetKeyDown(KeyCode.Alpha1)) Select(Weather.Sunny);
+        else if (shift && Input.GetKeyDown(KeyCode.Alpha2)) Select(Weather.Cloudy);
+        else if (shift && Input.GetKeyDown(KeyCode.Alpha3)) Select(Weather.Rain);
+        else if (shift && Input.GetKeyDown(KeyCode.Alpha4)) Select(Weather.Clearing);
         else if (automaticCycle)
         {
             elapsed += Time.deltaTime;
@@ -417,7 +418,7 @@ public sealed class FullCampusWeather : MonoBehaviour
         using var hud = CampusHudLayout.Begin();
         GUI.Box(hud.Weather,
             $"Campus time {hour:00}:{minute:00}    Weather: {weather}\n"
-            + "1 Sunny    2 Cloudy    3 Rain    4 Clearing");
+            + "Shift + 1 Sunny  2 Cloudy  3 Rain  4 Clearing");
     }
 
     private void OnDisable()
