@@ -198,6 +198,8 @@ internal static class CampusLandmarkDetailAudit
                     + $" y={bounds.min.y:F2}..{bounds.max.y:F2}");
         }
 
+        CampusDetailGrounding.Check(root.transform, failures, notes);
+
         // The middle lane on each side is raised for player/vehicle traversal.
         CheckOpenLane(root.transform, new Vector3(194.3f, 0.25f, -88.0f), failures, "north middle");
         CheckOpenLane(root.transform, new Vector3(194.3f, 0.25f, -46.8f), failures, "south middle");

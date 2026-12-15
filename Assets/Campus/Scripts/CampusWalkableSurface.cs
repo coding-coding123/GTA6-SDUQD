@@ -8,9 +8,25 @@ public sealed class CampusWalkableSurface : MonoBehaviour
 {
     private static readonly RaycastHit[] GroundHits = new RaycastHit[64];
 
+    public bool IsSafetyGround { get; set; }
+
+    public bool FlagPlatformOnly { get; set; }
+
+    // Measured world-space bounds of the deck and three front treads.
+    // The actual height always comes from the imported mesh triangle.
+    private bool Supports(Vector3 point)
+    {
+        if (!FlagPlatformOnly) return true;
+        if (point.y < -1.57f || point.y > -1.16f) return false;
+        float z = Mathf.Abs(point.z + 65.231f);
+        return (point.x >= -64.62f && point.x <= -59.38f && z <= 7.02f)
+            || (point.x >= -59.32f && point.x <= -57.95f && z <= 2.76f);
+    }
+
     public static bool IsWalkable(Collider collider)
     {
-        return collider != null && collider.GetComponent<CampusWalkableSurface>() != null;
+        return collider != null && collider.TryGetComponent(out CampusWalkableSurface surface)
+            && !surface.FlagPlatformOnly;
     }
 
     public static bool TryFindGround(Vector3 point, float upDistance, float downDistance,
@@ -21,16 +37,23 @@ public sealed class CampusWalkableSurface : MonoBehaviour
             QueryTriggerInteraction.Ignore);
         bestHit = default;
         float bestError = float.PositiveInfinity;
+        bool bestIsSafety = true;
+        // Prefer visible paving within a step of the feet, even if an
+        // underlying terrain triangle is closer. Keep distant decks separate.
         for (int i = 0; i < hitCount; i++)
         {
             RaycastHit hit = GroundHits[i];
-            if (hit.normal.y < 0.42f || hit.collider is CharacterController) continue;
-            if (!IsWalkable(hit.collider)) continue;
-            float error = Mathf.Abs(hit.point.y - point.y);
-            if (error >= bestError) continue;
+            float dy = hit.point.y - point.y;
+            if (hit.normal.y < 0.42f || Mathf.Abs(dy) > maximumAltitudeError
+                || !hit.collider.TryGetComponent(out CampusWalkableSurface surface)
+                || !surface.Supports(hit.point)) continue;
+            if (surface.IsSafetyGround && !bestIsSafety) continue;
+            float error = dy >= 0f && dy <= 0.3f ? -dy : Mathf.Abs(dy);
+            if (surface.IsSafetyGround == bestIsSafety && error >= bestError) continue;
+            bestIsSafety = surface.IsSafetyGround;
             bestError = error;
             bestHit = hit;
         }
-        return bestError <= maximumAltitudeError;
+        return bestHit.collider != null;
     }
 }

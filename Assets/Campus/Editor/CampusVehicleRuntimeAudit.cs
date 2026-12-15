@@ -117,7 +117,10 @@ internal static class CampusVehicleRuntimeAudit
         Check(director != null, "vehicle director exists", "vehicle director missing");
         Check(player != null && interaction != null, "player vehicle interaction exists",
             "player vehicle interaction missing");
-        if (director == null || player == null || interaction == null) { Finish(); return; }
+        Check(playerCombat != null && playerCombat.MaximumHealth == 100f,
+            "player has 100 maximum HP", "missing player health or incorrect maximum");
+        if (director == null || player == null || interaction == null || playerCombat == null)
+        { Finish(); return; }
 
         IReadOnlyList<CampusVehicleController> vehicles = director.Vehicles;
         Check(director.Definitions.Length == CampusVehicleDirector.DefinitionCount,
@@ -143,6 +146,7 @@ internal static class CampusVehicleRuntimeAudit
             "outside approved area=" + outside);
 
         int invalidPhysics = 0;
+        int invalidCondition = 0;
         int invalidMaterials = 0;
         int unsafeExits = 0;
         var countsByName = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -151,6 +155,8 @@ internal static class CampusVehicleRuntimeAudit
         {
             CampusVehicleController vehicle = vehicles[i];
             if (vehicle == null) { invalidPhysics++; continue; }
+            if (vehicle.MaximumDurability <= 0f || vehicle.Durability != vehicle.MaximumDurability
+                || vehicle.IsWrecked) invalidCondition++;
             if (!countsByName.TryAdd(vehicle.DisplayName, 1)) countsByName[vehicle.DisplayName]++;
             if (!firstByName.ContainsKey(vehicle.DisplayName)) firstByName.Add(vehicle.DisplayName, vehicle);
             OriginalPositions[vehicle] = vehicle.transform.position;
@@ -175,6 +181,8 @@ internal static class CampusVehicleRuntimeAudit
                 || !CampusPlayableArea.IsAllowed(exit, -0.25f)
                 || !CampusWalkableSurface.TryFindGround(exit, 1.5f, 3f, 2f, out _)) unsafeExits++;
         }
+        Check(invalidCondition == 0, "all vehicles spawn at full durability",
+            "invalid initial vehicle durability=" + invalidCondition);
         Check(firstByName.Count == CampusVehicleDirector.DefinitionCount
             && countsByName.Values.All(value => value == 3),
             "runtime fleet preserves 19 x 3 identity",
@@ -193,7 +201,9 @@ internal static class CampusVehicleRuntimeAudit
             && player.IsInVehicle && !player.GetComponent<CharacterController>().enabled,
             "actual enter flow transfers control and disables the walking collider",
             "vehicle enter state was incomplete");
+        float parkedHealth = playerCombat.Health;
         bool exited = interaction.ExitCurrentVehicle();
+        Check(playerCombat.Health == parkedHealth, "parked exit is safe", "parked exit cost health");
         Check(exited && !interaction.IsDriving && entryVehicle != null && !entryVehicle.HasDriver
             && !player.IsInVehicle && player.GetComponent<CharacterController>().enabled,
             "actual exit flow restores the grounded player controller",
@@ -353,12 +363,12 @@ internal static class CampusVehicleRuntimeAudit
         Check(hipsTravel > 0.45f, "vehicle impact visibly launches the NPC body",
             "ragdoll hip travel=" + F(hipsTravel));
 
-        float playerHealth = playerCombat != null ? playerCombat.Health : -1f;
-        playerCombat?.ReceiveVehicleImpact(Vector3.forward * 18f, player.transform.position);
-        Check(playerCombat != null && !playerCombat.IsDefeated
-            && Mathf.Abs(playerCombat.Health - playerHealth) < 0.01f,
-            "player remains immune to vehicles as required",
-            "player was damaged or defeated by a vehicle");
+        float playerHealth = playerCombat.Health;
+        playerCombat.ReceiveVehicleImpact(Vector3.forward * 18f, player.transform.position);
+        float afterHit = playerCombat.Health;
+        playerCombat.ReceiveVehicleImpact(Vector3.forward * 18f, player.transform.position);
+        Check(!playerCombat.IsDefeated && afterHit < playerHealth && playerCombat.Health == afterHit,
+            "one road impact damages the player once", "unexpected player road impact damage");
 
         phase = 6;
         nextPhaseAt = EditorApplication.timeSinceStartup + 0.35;
@@ -392,7 +402,21 @@ internal static class CampusVehicleRuntimeAudit
             "ragdoll components remained after respawn");
         impactNpc.enabled = true;
         RestoreVehicle(roadVehicle);
+        float slow = MeasureExitDamage(30f);
+        float fast = MeasureExitDamage(60f);
+        Check(slow > 0f && fast > slow, "moving exit damage increases with speed",
+            "exit damage at 30/60 km/h=" + F(slow) + "/" + F(fast));
         Finish();
+    }
+
+    private static float MeasureExitDamage(float kmh)
+    {
+        if (!interaction.TryEnterVehicle(roadVehicle)) return -1f;
+        float before = playerCombat.Health;
+        roadVehicle.Body.linearVelocity = roadVehicle.transform.forward * (kmh / 3.6f);
+        interaction.ExitCurrentVehicle();
+        roadVehicle.Body.linearVelocity = Vector3.zero;
+        return before - playerCombat.Health;
     }
 
     private static void AuditLegacyCars()

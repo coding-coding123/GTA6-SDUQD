@@ -46,7 +46,7 @@ public sealed class CampusCombatant : MonoBehaviour
     public void ConfigureAsPlayer()
     {
         playerControlled = true;
-        maximumHealth = 240f;
+        maximumHealth = 100f;
         health = maximumHealth;
     }
 
@@ -157,12 +157,54 @@ public sealed class CampusCombatant : MonoBehaviour
         else pedestrian?.PlayCombatAction(hit, stun);
     }
 
-    // Only pedestrians can be killed by a moving vehicle.  The player is
-    // intentionally immune here: according to the game rules the player's
-    // sole defeat path is damage dealt by a retaliating NPC.
+    private float nextRoadHitTime;
+    private float crashWindowEnd;
+    private float crashDamage;
+
+    // Quadratic above the safe speed. At lethalKmh a full health bar is lost.
+    private float VehicleDamage(float kmh, float safeKmh, float lethalKmh)
+    {
+        float severity = Mathf.InverseLerp(safeKmh, lethalKmh, kmh);
+        return Mathf.Ceil(maximumHealth * severity * severity);
+    }
+
+    internal void ReceiveCrash(float impactKmh)
+    {
+        if (!playerControlled || defeated) return;
+        // Multiple colliders can report one crash. Charge only its strongest hit.
+        float damage = VehicleDamage(impactKmh, 15f, 120f);
+        if (damage <= 0f) return;
+        if (Time.time >= crashWindowEnd)
+        {
+            crashWindowEnd = Time.time + 0.45f;
+            crashDamage = 0f;
+        }
+        if (damage <= crashDamage) return;
+        // The avatar is hidden while driving. Avoid queuing a punch reaction.
+        health = Mathf.Max(0f, health - (damage - crashDamage));
+        crashDamage = damage;
+        if (health <= 0f) Defeat();
+    }
+
+    internal void ReceiveMovingExit(float kmh)
+    {
+        if (!playerControlled || defeated) return;
+        float damage = VehicleDamage(kmh, 10f, 100f);
+        if (damage <= 0f) return;
+        nextRoadHitTime = Time.time + 0.5f;
+        ReceiveDamage(damage, null, Vector3.zero);
+    }
+
     public void ReceiveVehicleImpact(Vector3 vehicleVelocity, Vector3 contactPoint)
     {
-        if (playerControlled || defeated || vehicleVelocity.magnitude < 3.35f) return;
+        if (defeated || vehicleVelocity.magnitude < 3.35f) return;
+        if (playerControlled)
+        {
+            if (Time.time < nextRoadHitTime || (playerController != null && playerController.IsInVehicle)) return;
+            nextRoadHitTime = Time.time + 0.5f;
+            ReceiveDamage(VehicleDamage(vehicleVelocity.magnitude * 3.6f, 12f, 90f), null, vehicleVelocity);
+            return;
+        }
         if (pedestrian == null) pedestrian = GetComponent<CampusPedestrian>();
 
         health = 0f;
@@ -246,6 +288,8 @@ public sealed class CampusCombatant : MonoBehaviour
     private void Defeat(bool vehicleRagdoll = false)
     {
         defeated = true;
+        if (playerControlled && playerController != null && playerController.IsInVehicle)
+            GetComponent<CampusVehicleInteraction>()?.ExitCurrentVehicle();
         pendingHit = false;
         attackingUntil = float.PositiveInfinity;
         hitStunUntil = float.PositiveInfinity;

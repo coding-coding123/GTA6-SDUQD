@@ -41,6 +41,7 @@ public sealed class CampusVerticalFootGrounding : MonoBehaviour
     private int[][] realtimeSoleVertexIndices = Array.Empty<int[]>();
     private MeshFilter[] realtimeStaticMeshes = Array.Empty<MeshFilter>();
     private bool playerGroundingInitialized;
+    private bool playerIdle;
     private bool playerMotionGrounded = true;
     private float playerRequiredPeakLocalY;
     private float playerInitializationEndsAt;
@@ -123,7 +124,7 @@ public sealed class CampusVerticalFootGrounding : MonoBehaviour
     {
         if (playerAvatar == null) return;
         playerMotionGrounded = isGrounded;
-        _ = metresPerSecond;
+        playerIdle = Mathf.Abs(metresPerSecond) < 0.08f;
     }
 
     private void LateUpdate()
@@ -150,8 +151,8 @@ public sealed class CampusVerticalFootGrounding : MonoBehaviour
         // visual authority. In the air we retain the authored root-to-feet
         // relation and never pull a jump back to the floor.
         if (controller != null && controller.enabled && controller.isGrounded
-            && CampusWalkableSurface.TryFindGround(movementRoot.position, 1.2f, 2.2f,
-                1.25f, out RaycastHit ground))
+            && CampusWalkableSurface.TryFindGround(movementRoot.position, 0.4f, 0.55f,
+                0.55f, out RaycastHit ground))
             targetSoleY = ground.point.y + soleClearance;
 
         float error = targetSoleY - soleY;
@@ -237,6 +238,9 @@ public sealed class CampusVerticalFootGrounding : MonoBehaviour
             // (previously 38-40 mm) still exceeds this by an order of magnitude
             // and is corrected immediately.
             float minimumSoleY = groundY - 0.004f;
+            // Idle clips may settle above the calibrated running pose.
+            if (playerIdle && predictedSoleY > groundY + soleClearance + 0.008f)
+                after = requiredLocalY;
             if (predictedSoleY < minimumSoleY)
                 after += (minimumSoleY - predictedSoleY) / parentScaleY;
         }

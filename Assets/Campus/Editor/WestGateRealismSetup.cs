@@ -55,6 +55,8 @@ internal static class WestGateRealismSetup
         AddLibraryRoofDetails(root.transform, libraryStone, roofRed, darkMetal);
         AddLibraryNightLights(root.transform);
 
+        CampusDetailGrounding.Align(root.transform);
+
         foreach (var renderer in root.GetComponentsInChildren<Renderer>())
         {
             renderer.receiveShadows = true;

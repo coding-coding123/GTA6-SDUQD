@@ -28,6 +28,7 @@ internal readonly struct CampusHudLayout : System.IDisposable
     }
 
     public Rect Controls => new Rect(Margin, Margin, ControlsWidth, 54f);
+    public Rect VehiclePanel => new Rect(width - Margin - 420f, height - Margin - 90f, 420f, 90f);
     public Rect Player => new Rect(width - PlayerWidth - Margin, Margin, PlayerWidth, Controls.height);
     public Rect Weather => new Rect(Margin, Controls.yMax + Gap, 420f, 42f);
     public Rect HealthBar => new Rect(Margin + 2f, height - 62f, 330f, 24f);

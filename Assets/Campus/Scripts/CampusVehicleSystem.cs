@@ -91,6 +91,7 @@ public sealed class CampusVehicleDirector : MonoBehaviour
         var root = new GameObject("Campus Approved Vehicles");
         root.transform.SetParent(transform, false);
 
+        var effects = root.AddComponent<CampusVehicleEffects>();
         int[] counts = new int[DefinitionCount];
         for (int i = 0; i < spawns.Length; i++)
         {
@@ -130,6 +131,7 @@ public sealed class CampusVehicleDirector : MonoBehaviour
             CampusVehicleController controller =
                 instance.AddComponent<CampusVehicleController>();
             controller.Configure(definition, position, spawn.rotation);
+            controller.Effects = effects;
             vehicles.Add(controller);
         }
 
@@ -221,6 +223,7 @@ public sealed class CampusVehicleDirector : MonoBehaviour
         {
             CampusVehicleController vehicle = vehicles[i];
             if (vehicle == null) continue;
+            if (vehicle.IsWrecked) vehicle.TryRestoreWreck(focusPosition);
             bool visible = vehicle.HasDriver
                 || (vehicle.transform.position - focusPosition).sqrMagnitude <= distanceLimit
                 || (vehicle.transform.position - preloadPosition).sqrMagnitude <= distanceLimit;
@@ -232,7 +235,7 @@ public sealed class CampusVehicleDirector : MonoBehaviour
 [RequireComponent(typeof(Rigidbody))]
 [DisallowMultipleComponent]
 [DefaultExecutionOrder(70)]
-public sealed class CampusVehicleController : MonoBehaviour
+public sealed partial class CampusVehicleController : MonoBehaviour
 {
     private sealed class WheelRuntime
     {
@@ -309,6 +312,7 @@ public sealed class CampusVehicleController : MonoBehaviour
         Quaternion rotation)
     {
         settings = definition;
+        Durability = MaximumDurability = Capacity(definition.wheelLayout);
         spawnPosition = spawn;
         spawnRotation = rotation;
         // Unity 6 clamps Rigidbody motion to maxLinearVelocity during the
@@ -364,7 +368,7 @@ public sealed class CampusVehicleController : MonoBehaviour
 
     public bool TryEnter(CampusVehicleInteraction candidate)
     {
-        if (candidate == null || driver != null || settings == null || wheels.Count == 0)
+        if (IsWrecked || candidate == null || driver != null || settings == null || wheels.Count == 0)
             return false;
         driver = candidate;
         SetPresentationVisible(true);
@@ -394,7 +398,8 @@ public sealed class CampusVehicleController : MonoBehaviour
 
     private void Update()
     {
-        if (HasDriver && ReadResetPressed()) ResetUpright();
+        UpdateSmoke();
+        if (HasDriver && !IsWrecked && ReadResetPressed()) ResetUpright();
         else if (transform.position.y < -12f) ResetUpright();
     }
 
@@ -402,6 +407,7 @@ public sealed class CampusVehicleController : MonoBehaviour
     {
         if (settings == null || wheels.Count == 0 || body.isKinematic) return;
 
+        CheckLanding();
         float throttle = simulatedInputEnabled ? simulatedThrottle
             : HasDriver ? ReadAxis(KeyCode.W, KeyCode.UpArrow,
                 KeyCode.S, KeyCode.DownArrow) : 0f;
@@ -409,6 +415,7 @@ public sealed class CampusVehicleController : MonoBehaviour
             : HasDriver ? ReadAxis(KeyCode.D, KeyCode.RightArrow,
                 KeyCode.A, KeyCode.LeftArrow) : 0f;
         bool brake = simulatedInputEnabled ? simulatedBrake : !HasDriver || ReadBrakeHeld();
+        if (IsWrecked) throttle = 0f;
         Vector3 localVelocity = transform.InverseTransformDirection(body.linearVelocity);
         float forwardKmh = localVelocity.z * 3.6f;
         float absoluteKmh = body.linearVelocity.magnitude * 3.6f;
@@ -417,12 +424,13 @@ public sealed class CampusVehicleController : MonoBehaviour
         bool serviceBrake = brake || opposing;
         AudioThrottle = serviceBrake ? 0f : Mathf.Abs(throttle);
         AudioBraking = serviceBrake;
-        float speedRatio = Mathf.Clamp01(absoluteKmh / Mathf.Max(1f, settings.maxSpeedKmh));
+        float limit = MaximumSpeedKmh * SpeedFactor;
+        float speedRatio = Mathf.Clamp01(absoluteKmh / Mathf.Max(1f, limit));
         float steeringAtSpeed = Mathf.Lerp(1f, 0.34f,
             Mathf.Clamp01(absoluteKmh / 110f));
-        float motor = serviceBrake ? 0f : throttle * settings.motorTorque
+        float motor = serviceBrake ? 0f : throttle * settings.motorTorque * TorqueFactor
             * Mathf.Lerp(1f, 0.10f, speedRatio) / drivenWheelCount;
-        if (Mathf.Abs(forwardKmh) >= settings.maxSpeedKmh
+        if (Mathf.Abs(forwardKmh) >= limit
             && Mathf.Sign(throttle) == Mathf.Sign(forwardKmh)) motor = 0f;
 
         for (int i = 0; i < wheels.Count; i++)
@@ -442,6 +450,7 @@ public sealed class CampusVehicleController : MonoBehaviour
 
     private void LateUpdate()
     {
+        DrawScuff();
         for (int i = 0; i < wheels.Count; i++)
         {
             WheelRuntime wheel = wheels[i];
@@ -452,19 +461,29 @@ public sealed class CampusVehicleController : MonoBehaviour
 
     private void OnCollisionEnter(Collision collision)
     {
-        if (HasDriver && collision.contactCount > 0)
+        if (collision.contactCount == 0) return;
+        var target = collision.collider.GetComponentInParent<CampusCombatant>();
+        if (target == null)
         {
             var contact = collision.GetContact(0);
-            float impact = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, contact.normal));
-            driver.Sounds?.Crash(impact, contact.point);
+            Vector3 relative = collision.relativeVelocity;
+            float impact = Mathf.Abs(Vector3.Dot(relative, contact.normal));
+            for (int i = 1; i < collision.contactCount; i++)
+            {
+                var other = collision.GetContact(i);
+                float speed = Mathf.Abs(Vector3.Dot(relative, other.normal));
+                if (speed <= impact) continue;
+                impact = speed;
+                contact = other;
+            }
+            ApplyImpact(impact * 3.6f, contact.point, contact.normal);
+            // Parked vehicles are kinematic. Both callbacks share the same damage window.
+            if (collision.rigidbody != null && collision.rigidbody.isKinematic
+                && collision.rigidbody.TryGetComponent(out CampusVehicleController parked))
+                parked.ApplyImpact(impact * 3.6f, contact.point, -contact.normal);
         }
-        if (body == null || body.linearVelocity.magnitude < 3.2f) return;
-        CampusPedestrian pedestrian = collision.collider.GetComponentInParent<CampusPedestrian>();
-        if (pedestrian == null || pedestrian.IsDefeated) return;
-        Vector3 velocity = body.linearVelocity;
-        CampusCombatant combatant = pedestrian.GetComponent<CampusCombatant>();
-        combatant?.ReceiveVehicleImpact(velocity,
-            collision.GetContact(0).point);
+        if (body != null && target != null)
+            target.ReceiveVehicleImpact(body.linearVelocity, collision.GetContact(0).point);
     }
 
     private void DetectPedestrianImpact(float speedKmh)
@@ -478,11 +497,11 @@ public sealed class CampusVehicleController : MonoBehaviour
         {
             Collider hit = pedestrianImpactHits[i];
             if (hit == null) continue;
-            CampusPedestrian pedestrian = hit.GetComponentInParent<CampusPedestrian>();
-            if (pedestrian == null || pedestrian.IsDefeated) continue;
+            var target = hit.GetComponentInParent<CampusCombatant>();
+            if (target == null || target.IsDefeated) continue;
             Vector3 contact = hit.ClosestPoint(center);
-            pedestrian.GetComponent<CampusCombatant>()?.ReceiveVehicleImpact(body.linearVelocity, contact);
-            if (HasDriver && pedestrian.IsDefeated)
+            target.ReceiveVehicleImpact(body.linearVelocity, contact);
+            if (HasDriver && target.IsDefeated)
                 driver.Sounds?.Crash(body.linearVelocity.magnitude, contact);
         }
     }
@@ -818,6 +837,7 @@ public sealed class CampusVehicleController : MonoBehaviour
 
     private void OnDestroy()
     {
+        RestoreMeshes();
         ActiveVehicles.Remove(this);
     }
 }
@@ -899,7 +919,7 @@ public sealed class CampusVehicleInteraction : MonoBehaviour
         for (int i = 0; i < vehicles.Count; i++)
         {
             CampusVehicleController candidate = vehicles[i];
-            if (candidate == null || candidate.HasDriver) continue;
+            if (candidate == null || candidate.HasDriver || candidate.IsWrecked) continue;
             float distance = (candidate.transform.position - transform.position).sqrMagnitude;
             if (distance >= limit) continue;
             limit = distance;
@@ -919,7 +939,8 @@ public sealed class CampusVehicleInteraction : MonoBehaviour
 
     public bool TryEnterVehicle(CampusVehicleController vehicle)
     {
-        if (player == null || current != null || vehicle == null || !vehicle.TryEnter(this))
+        if (player == null || current != null || vehicle == null
+            || GetComponent<CampusCombatant>()?.IsDefeated == true || !vehicle.TryEnter(this))
             return false;
         current = vehicle;
         nearest = null;
@@ -935,12 +956,14 @@ public sealed class CampusVehicleInteraction : MonoBehaviour
     {
         if (current == null) return false;
         CampusVehicleController vehicle = current;
+        float exitKmh = vehicle.SpeedKmh;
         vehicle.TryGetSafeExit(out Vector3 exit);
         current = null;
         vehicle.Exit(this);
         Sounds?.ChangeVehicle(null);
         player.EndVehicleMode(exit, Quaternion.Euler(0f,
             vehicle.transform.eulerAngles.y, 0f));
+        GetComponent<CampusCombatant>()?.ReceiveMovingExit(exitKmh);
         nextToggleTime = Time.time + 0.45f;
         return true;
     }
@@ -951,15 +974,39 @@ public sealed class CampusVehicleInteraction : MonoBehaviour
         using var hud = CampusHudLayout.Begin();
         if (current != null)
         {
-            GUI.Box(hud.VehiclePrompt(410f, 66f),
+            GUI.Box(hud.VehiclePanel,
                 current.DisplayName + "    " + current.SpeedKmh.ToString("0", CultureInfo.InvariantCulture)
-                + " km/h\nW/S: throttle/reverse  A/D: steer  Space: brake  E: exit  R: upright");
+                + " km/h");
+            DrawCondition(hud.VehiclePanel);
         }
         else
         {
             GUI.Box(hud.VehiclePrompt(330f, 38f),
                 "Press E to drive " + nearest.DisplayName);
         }
+    }
+
+    private void DrawCondition(Rect panel)
+    {
+        float value = current.Condition;
+        Color old = GUI.color;
+        Color tint = value > 0.6f ? new Color(0.25f, 0.9f, 0.55f)
+            : value > 0.4f ? Color.yellow : value > 0.2f ? new Color(1f, 0.56f, 0.15f)
+            : new Color(1f, 0.25f, 0.21f);
+        if (value <= 0.2f) tint.a = 0.8f + 0.2f * Mathf.Cos(Time.time * 6f);
+        Rect bar = new Rect(panel.x + 14f, panel.y + 48f, panel.width - 28f, 7f);
+        GUI.color = new Color(0f, 0f, 0f, 0.8f);
+        GUI.DrawTexture(bar, Texture2D.whiteTexture);
+        GUI.color = tint;
+        bar.width *= value;
+        GUI.DrawTexture(bar, Texture2D.whiteTexture);
+        GUI.Label(new Rect(panel.x + 12f, panel.y + 24f, panel.width - 24f, 22f),
+            current.IsWrecked ? "ENGINE FAILURE     0%" :
+            "VEHICLE CONDITION     " + Mathf.CeilToInt(value * 100f) + "%");
+        GUI.color = old;
+        GUI.Label(new Rect(panel.x + 12f, panel.y + 60f, panel.width - 20f, 24f),
+            current.IsWrecked ? "Space: brake     E: exit" :
+            "W/S: drive    A/D: steer    Space: brake    E: exit    R: upright");
     }
 
     private static bool ReadInteractPressed()

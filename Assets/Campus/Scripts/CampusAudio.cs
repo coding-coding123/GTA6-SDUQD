@@ -10,7 +10,8 @@ public sealed class CampusAudio : MonoBehaviour
     private readonly List<Material> materials = new List<Material>(16);
     private AudioClip[] hardSteps, grassSteps, hardLandings, grassLandings;
     private AudioClip[] lowVoices, highVoices, contacts, crashes;
-    private AudioClip doorEnter, doorExit;
+    private AudioClip doorEnter, doorExit, scrape, knock, engineStop, metalHit;
+    private float nextKnock;
     private AudioSource engine, rolling, brake, rain;
     private CampusVehicleController vehicle;
     private FullCampusWeather weather;
@@ -30,6 +31,10 @@ public sealed class CampusAudio : MonoBehaviour
         highVoices = LoadSet("HighVoice", 4);
         contacts = LoadSet("Contact", 3);
         crashes = LoadSet("Crash", 2);
+        scrape = Load("MetalScrape");
+        knock = Load("EngineKnock");
+        engineStop = Load("EngineStop");
+        metalHit = Load("MetalHit");
         doorEnter = Load("DoorEnter");
         doorExit = Load("DoorExit");
         for (int index = 0; index < effects.Length; index++)
@@ -196,11 +201,15 @@ public sealed class CampusAudio : MonoBehaviour
         nextCrash = Time.time + 0.2f;
     }
 
+    internal void Scrape(Vector3 point) => Play(scrape, 0.37f, 1f, point);
+    internal void EngineStop() => Play(engineStop, 0.65f, 1f);
+
     internal void Crash(float speed, Vector3 point)
     {
         if (speed < 1.8f || Time.time < nextCrash) return;
         nextCrash = Time.time + 0.28f;
         float strength = Mathf.InverseLerp(1.8f, 14f, speed);
+        if (speed > 6f) Play(metalHit, 0.4f * strength, 0.95f, point);
         Play(crashes[variation.Next(crashes.Length)], Mathf.Lerp(0.24f, 0.78f, strength),
             Mathf.Lerp(1.08f, 0.88f, strength), point);
     }
@@ -221,7 +230,12 @@ public sealed class CampusAudio : MonoBehaviour
         float throttle = vehicle.AudioThrottle;
         float weight = Mathf.InverseLerp(850f, 3500f, vehicle.Body.mass);
         float pitch = (0.74f + revs * 1.04f + throttle * 0.19f) * Mathf.Lerp(1.06f, 0.84f, weight);
-        Mix(engine, 0.115f + revs * 0.16f + throttle * 0.11f, pitch);
+        if (!vehicle.IsWrecked && vehicle.Condition <= 0.4f && Time.time >= nextKnock)
+        {
+            nextKnock = Time.time + Mathf.Lerp(0.55f, 0.20f, revs);
+            Play(knock, 0.36f - vehicle.Condition * 0.55f, 0.8f + revs * 0.4f);
+        }
+        Mix(engine, vehicle.IsWrecked ? 0f : 0.115f + revs * 0.16f + throttle * 0.11f, pitch);
         float road = Mathf.InverseLerp(1f, 85f, speed);
         bool touching = vehicle.GroundedWheelCount > 0;
         Mix(rolling, touching ? road * 0.155f : 0f, 0.72f + road * 0.48f);

@@ -68,9 +68,8 @@ public sealed class FullCampusWalk : CampusFirstPerson
             bool foliage = name.Contains("草叶") || name.Contains("草丛") || name.Contains("低草")
                 || name.Contains("花丛") || name.Contains("春草") || name.Contains("树")
                 || name.Contains("樱花") || name.Contains("绿篱") || name.Contains("灌木");
-            bool water = name.Contains("水体") || name.Contains("湖") || name.Contains("海")
-                || name.Contains("浅浪") || name.Contains("滨水");
-            bool ground = IsWalkableSurface(name, bounds) && !water;
+            bool water = IsWater(name);
+            bool ground = IsWalkableSurface(name, bounds);
             float width = Mathf.Max(bounds.size.x, bounds.size.z);
             float distance = width > 650f ? contextViewDistance
                 : foliage || width < 2f ? detailViewDistance
@@ -89,7 +88,20 @@ public sealed class FullCampusWalk : CampusFirstPerson
             // Roads, plazas, stairs and sports surfaces must never lose their
             // collider when the player crosses a streaming boundary.  The old
             // 18 m on/off collider band was the source of intermittent falls.
-            if (ground)
+            // The flag platform and its stairs are part of the library FBX mesh.
+            // Keep collision resident, but only accept hits on the platform.
+            if (renderer == library)
+            {
+                sections[i].collider = EnsureMeshCollider(renderer);
+                if (sections[i].collider != null)
+                {
+                    sections[i].permanentlyWalkable = true;
+                    if (!renderer.TryGetComponent(out CampusWalkableSurface surface))
+                        surface = renderer.gameObject.AddComponent<CampusWalkableSurface>();
+                    surface.FlagPlatformOnly = true;
+                }
+            }
+            else if (ground)
             {
                 sections[i].collider = EnsureMeshCollider(renderer);
                 if (sections[i].collider != null
@@ -268,8 +280,15 @@ public sealed class FullCampusWalk : CampusFirstPerson
         return collider;
     }
 
-    private static bool IsWalkableSurface(string name, Bounds bounds)
+    private static bool IsWater(string name)
     {
+        return name.Contains("水体") || name.Contains("湖") || name.Contains("黄海")
+            || name.Contains("海面") || name.Contains("浅浪") || name.Contains("滨水");
+    }
+
+    public static bool IsWalkableSurface(string name, Bounds bounds)
+    {
+        if (IsWater(name)) return false;
         // These are raised blades/flowers scattered over a separate lawn
         // base. Their detailed triangles must never be used as a floor.
         if (name.Contains("叶簇") || name.Contains("草叶") || name.Contains("春草")

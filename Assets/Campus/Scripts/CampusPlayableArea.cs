@@ -279,7 +279,7 @@ public sealed class CampusPlayableArea : MonoBehaviour
         var collider = ground.AddComponent<MeshCollider>();
         collider.sharedMesh = mesh;
         collider.convex = false;
-        ground.AddComponent<CampusWalkableSurface>();
+        ground.AddComponent<CampusWalkableSurface>().IsSafetyGround = true;
         SafetyVertexCount += vertices.Length;
         SafetyTriangleCount += triangles.Length / 3;
     }
