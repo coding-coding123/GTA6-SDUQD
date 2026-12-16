@@ -139,6 +139,7 @@ public sealed class FullCampusWeather : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (CampusIntro.Active) return;
         bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
         if (shift && Input.GetKeyDown(KeyCode.Alpha1)) Select(Weather.Sunny);
         else if (shift && Input.GetKeyDown(KeyCode.Alpha2)) Select(Weather.Cloudy);

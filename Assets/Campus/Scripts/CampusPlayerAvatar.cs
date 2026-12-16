@@ -221,7 +221,7 @@ public sealed class CampusPlayerAvatar : MonoBehaviour
 
     private void Update()
     {
-        HandleRoleSelectionInput();
+        if (!CampusIntro.Active) HandleRoleSelectionInput();
         UpdateCombatAnimation();
         airborneTime = grounded ? 0f : airborneTime + Time.deltaTime;
         // Ignore a few frames of lost contact on curbs or uneven mesh, while

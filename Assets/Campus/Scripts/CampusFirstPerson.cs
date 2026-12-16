@@ -76,10 +76,11 @@ public class CampusFirstPerson : MonoBehaviour
         SetThirdPerson(allowThirdPerson && startInThirdPerson, true);
     }
 
-    protected void Start() => LockMouse(true);
+    protected void Start() => LockMouse(!CampusIntro.Active);
 
     protected void Update()
     {
+        if (CampusIntro.Active) return;
         if (vehicleMode)
         {
             PlanarSpeed = 0f;

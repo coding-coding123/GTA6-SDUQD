@@ -871,7 +871,7 @@ public sealed class CampusVehicleInteraction : MonoBehaviour
 
     private void Update()
     {
-        if (player == null) return;
+        if (CampusIntro.Active || player == null) return;
         if (current == null) FindNearestVehicle();
         if (Time.time < nextToggleTime || !ReadInteractPressed()) return;
         if (current == null) TryEnterNearest(); else ExitCurrent();

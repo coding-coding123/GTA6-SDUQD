@@ -187,6 +187,10 @@ public sealed class FullCampusWalk : CampusFirstPerson
             if (network != null) Destroy(network.gameObject);
         }
         base.Awake();
+        var args = System.Environment.GetCommandLineArgs();
+        if ((!Application.isBatchMode || System.Array.IndexOf(args, "-testIntro") >= 0)
+            && System.Array.IndexOf(args, "-campusPerformanceAudit") < 0)
+            gameObject.AddComponent<CampusIntro>();
     }
 
     protected override void LateUpdate()
